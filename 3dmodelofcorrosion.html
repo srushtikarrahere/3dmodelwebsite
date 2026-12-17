@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Digital LED Galvanic Corrosion Warning System</title>
+<meta name="claude:search" content="Interactive 3D model of a digital LED galvanic corrosion warning system on a wooden table: copper and zinc strips in a salt water beaker, a voltmeter, a 9 V battery, a power switch and a green circuit board with an LM393 comparator, potentiometer and red and green LEDs. Turn the circuit on, change the threshold, orbit and zoom. Dark navy background.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&display=swap">
+<style>
+:root{--bg:#0e1a2d;--panel:#111b2e;--card:#1b2639;--ink:#f1f5f9;--mute:#9aa8bb;--line:#26344a;--accent:#38bdf8;--accent-ink:#06283a;--tag:#0f172ad9;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.45 Figtree,system-ui,sans-serif;overflow:hidden}
+#stage{position:absolute;inset:0;touch-action:none;cursor:grab;overflow:hidden}
+#stage:active{cursor:grabbing}
+canvas{display:block;width:100%;height:100%}
+#panel{position:absolute;z-index:2;top:0;left:0;width:min(420px,100%);box-sizing:border-box;padding:16px 18px 18px;background:var(--panel);border:1px solid var(--line);border-radius:0 0 16px 0}
+h1{font:700 20px/1.2 Figtree,system-ui,sans-serif;margin:0}
+.sub{margin:6px 0 14px;color:var(--mute);font-size:13.5px}
+#onb{position:absolute;z-index:2;left:18px;bottom:calc(18px + env(safe-area-inset-bottom,0px));width:200px;height:52px;box-shadow:0 6px 20px #0006;border:0;border-radius:12px;background:var(--accent);color:var(--accent-ink);font:600 19px Figtree,system-ui,sans-serif;cursor:pointer}
+#onb[aria-pressed=true]{background:#f87171;color:#3a0707}
+#onb:focus-visible,input:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.thr{margin:16px 0 0;color:var(--mute);font-size:14px}
+.thr b{color:var(--ink)}
+input[type=range]{width:100%;margin:8px 0 0;accent-color:#2f7bff}
+.vrow{display:flex;justify-content:space-between;align-items:baseline;margin:14px 2px 0;font-size:17px}
+.vrow b{font-size:20px;color:var(--mute);font-variant-numeric:tabular-nums}
+.vrow b.on{color:var(--ink)}
+#msg{margin-top:12px;padding:12px 14px;border-radius:12px;background:var(--card);font-size:15.5px}
+.tag{position:absolute;left:0;top:0;pointer-events:none;font:700 10px Figtree,system-ui,sans-serif;letter-spacing:.04em;text-transform:uppercase;padding:4px 9px;border-radius:3px;background:var(--tag);color:#fff;white-space:nowrap;will-change:transform}
+@media (max-width:640px){#panel{padding:12px 14px 14px;border-radius:0 0 14px 14px}.sub{display:none}#onb{height:44px;font-size:17px;left:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px))}#msg{font-size:14px;padding:9px 12px}.thr{margin-top:10px}h1{font-size:16px;margin-bottom:10px}}
+</style>
+</head>
+<body>
+<div id="stage"></div>
+<section id="panel">
+  <h1>Digital LED Galvanic Corrosion Warning System</h1>
+  <p class="sub">Copper–zinc cell in salt water · LM393 comparator · red / green LED</p>
+  <label class="thr" for="th" style="display:block">Threshold set by 10 kΩ pot: <b id="thV">0.60</b> V</label>
+  <input type="range" id="th" min="0" max="1" step=".01" value=".6">
+  <div class="vrow"><span>Voltmeter</span><b id="vm">OFF</b></div>
+  <div id="msg">Circuit is OFF. Turn the switch on to power the monitor.</div>
+</section>
+<button id="onb" aria-pressed="false">Turn ON</button>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+const $=s=>document.querySelector(s),stage=$('#stage');
+const renderer=new THREE.WebGLRenderer({antialias:true,alpha:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+stage.appendChild(renderer.domElement);
+const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(38,1,.1,200);
+scene.add(new THREE.HemisphereLight(0xffffff,0x7a8696,.8));
+const sun=new THREE.DirectionalLight(0xffffff,.85);sun.position.set(8,16,10);sun.castShadow=true;
+sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-16,right:16,top:16,bottom:-16,near:1,far:50});sun.shadow.bias=-.0004;scene.add(sun);
+
+const M=(c,o)=>new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:.55,metalness:0},o||{}));
+const B=(w,h,d)=>new THREE.BoxGeometry(w,h,d),Cy=(a,b,h,s,o)=>new THREE.CylinderGeometry(a,b,h,s||24,1,!!o),V3=(x,y,z)=>new THREE.Vector3(x,y,z);
+function mesh(g,m,x,y,z,p,cast){const o=new THREE.Mesh(g,m);o.position.set(x,y,z);o.castShadow=cast!==false;o.receiveShadow=true;(p||scene).add(o);return o}
+
+/* table */
+mesh(B(19,.4,11.5),M(0xb07f4f,{roughness:.8}),0,-.2,0.2,scene,false);
+
+/* beaker */
+const glass=M(0xcfe8f0,{transparent:true,opacity:.2,roughness:.05,side:THREE.DoubleSide,depthWrite:false});
+mesh(Cy(1.8,1.8,3.4,48,true),glass,1.5,1.7,-.5,scene,false);
+mesh(Cy(1.8,1.8,.1,48),M(0xcfe8f0,{transparent:true,opacity:.5}),1.5,.05,-.5,scene,false);
+mesh(Cy(1.72,1.72,2.5,48),M(0x6fa6c4,{transparent:true,opacity:.55,roughness:.2,depthWrite:false}),1.5,1.3,-.5,scene,false);
+mesh(B(.14,3.8,1),M(0x8f9aa2,{metalness:.7,roughness:.4}),.9,2.2,-.5);
+mesh(B(.14,3.8,1),M(0xc8742e,{metalness:.8,roughness:.35}),2.1,2.2,-.5);
+
+/* voltmeter */
+const vm=new THREE.Group();vm.position.set(7,0,-3.2);scene.add(vm);
+mesh(B(2.8,1.4,1.3),M(0x182233,{roughness:.6}),0,.7,0,vm);
+mesh(Cy(.12,.12,.2),M(0x111111),-.6,1.5,0,vm);mesh(Cy(.12,.12,.2),M(0xcc2222),.6,1.5,0,vm);
+const dc=document.createElement('canvas');dc.width=256;dc.height=110;const dx=dc.getContext('2d'),dtex=new THREE.CanvasTexture(dc);
+mesh(new THREE.PlaneGeometry(2.2,.9),new THREE.MeshBasicMaterial({map:dtex}),0,.72,.66,vm,false);
+let lastTxt='';function drawMeter(s,on){if(s===lastTxt)return;lastTxt=s;dx.fillStyle='#08121c';dx.fillRect(0,0,256,110);dx.fillStyle=on?'#ff4a3d':'#4a5a6a';dx.font='700 '+(on?62:54)+'px "Courier New",monospace';dx.textAlign='center';dx.textBaseline='middle';dx.fillText(s,128,58);dtex.needsUpdate=true}
+
+/* PCB */
+const pcb=new THREE.Group();pcb.position.set(-5.5,0,.8);scene.add(pcb);
+mesh(B(5,.2,3.4),M(0x22c55e,{roughness:.6}),0,.1,0,pcb);
+mesh(B(1.1,.3,.6),M(0x14171b,{roughness:.4}),.2,.35,-.3,pcb);
+for(let i=0;i<4;i++)for(const s of[-1,1])mesh(B(.1,.06,.12),M(0xc0c6cc,{metalness:.8}),-.2+i*.27,.23,-.3+s*.35,pcb);
+mesh(B(.8,.45,.8),M(0x2563eb),-1.6,.43,-.7,pcb);
+const knob=mesh(Cy(.28,.28,.22,24),M(0xdde1e5,{metalness:.5}),-1.6,.78,-.7,pcb);mesh(B(.06,.04,.26),M(0x222222),0,.12,-.1,knob);
+mesh(Cy(.2,.2,.45,16),M(0x1d4ed8),-1.6,.42,.6,pcb);mesh(Cy(.17,.17,.4,16),M(0x1d4ed8),-1,.4,1,pcb);
+for(const z of[.2,.5]){const r=mesh(Cy(.06,.06,.6,10),M(0xd2b48c),1.7,.3,z-.8,pcb);r.rotation.z=Math.PI/2}
+function led(x,z,on,off){const g=new THREE.Group();g.position.set(x,.2,z);pcb.add(g);
+ const m=M(off,{emissive:on,emissiveIntensity:0,roughness:.25});
+ mesh(Cy(.22,.22,.45,20),m,0,.22,0,g);mesh(new THREE.SphereGeometry(.22,20,12),m,0,.45,0,g);
+ const h=mesh(new THREE.SphereGeometry(.6,16,12),new THREE.MeshBasicMaterial({color:on,transparent:true,opacity:0,depthWrite:false}),0,.5,0,g,false);return{m,h,on,off}}
+const green=led(.6,1.1,0x22e060,0x14532d),red=led(1.5,.9,0xff2a1a,0x7f1d1d);
+
+/* switch and battery */
+const sw=new THREE.Group();sw.position.set(-3,0,3.4);scene.add(sw);
+const swBase=mesh(B(1.2,.35,.8),M(0x5b6b82),0,.18,0,sw);
+const lever=new THREE.Group();lever.position.set(0,.35,0);sw.add(lever);const swLev=mesh(B(.14,.6,.14),M(0xe5e7eb),0,.3,0,lever);
+const bat=new THREE.Group();bat.position.set(1.2,0,3.9);scene.add(bat);
+mesh(B(2,1.1,1.3),M(0x151a24,{roughness:.5}),0,.55,0,bat);
+mesh(Cy(.12,.12,.2),M(0xcc2222),-.7,1.2,0,bat);mesh(Cy(.12,.12,.2),M(0x111111),.7,1.2,0,bat);
+
+/* wires */
+function wire(pts,col,r){const c=new THREE.CatmullRomCurve3(pts.map(p=>V3(...p)));mesh(new THREE.TubeGeometry(c,56,r||.06,8),M(col,{roughness:.6}),0,0,0);return c}
+const cZn=wire([[.9,4.1,-.5],[.9,5.3,-.5],[3,5.7,-1.6],[5.6,3,-3],[6.4,1.6,-3.2]],0x2b2f36);
+const cCu=wire([[2.1,4.1,-.5],[2.1,5.7,-.5],[4,6,-1.8],[7.4,3.4,-3.2],[7.6,1.6,-3.2]],0xcc2222);
+wire([[.9,4.1,-.5],[-.6,5.4,.2],[-3.5,3,.5],[-5.3,.55,.5]],0xeab308,.055);
+wire([[2.1,4.1,-.5],[1,5.8,.5],[-2.2,4.4,.8],[-5,.55,.5]],0xeab308,.055);
+wire([[-4.1,.25,2.1],[-3.7,.4,2.8],[-3.4,.4,3.4]],0xcc2222,.06);
+wire([[-2.6,.4,3.4],[-1.2,1.4,3.9],[.5,1.3,3.9]],0xcc2222,.06);
+wire([[1.9,1.3,3.9],[1.8,.7,2.4],[-1.5,.5,1.6],[-3,.3,1.1]],0x2b2f36,.06);
+
+/* electrons and ions */
+const eGeo=new THREE.SphereGeometry(.11,10,8),eMat=new THREE.MeshBasicMaterial({color:0xffd23d});
+const elec=[...Array(24)].map((_,i)=>({p:i/24,m:mesh(eGeo,eMat,0,0,0,scene,false)}));
+const iGeo=new THREE.SphereGeometry(.1,10,8),iMat=new THREE.MeshStandardMaterial({color:0xe8eef2,roughness:.3,emissive:0x335566});
+const ions=[...Array(26)].map(()=>({l:Math.random(),y:.5+Math.random()*1.9,z:-.5+(Math.random()-.5)*.8,m:mesh(iGeo,iMat,0,0,0,scene,false)}));
+
+/* labels */
+const LB=[['Zinc',[.9,4.6,-.5]],['Copper',[2.1,4.6,-.5]],['Salt water',[1.5,1.4,.9]],['Voltmeter',[7,2.3,-3.2]],['9 V battery',[1.2,1.9,3.9]],['Switch',[-3,1.4,3.4]],['LM393',[-5.3,1.2,.5]],['Pot',[-7.1,1.3,.1]],['Green',[-4.9,1.4,1.9]],['Red',[-4,1.4,1.7]]];
+const tags=LB.map(([t,p])=>{const d=document.createElement('div');d.className='tag';d.textContent=t;stage.appendChild(d);return{d,p:V3(...p)}});
+
+/* state */
+const VC=.82;let on=false;
+function sync(){const th=+$('#th').value,ok=VC>=th,g=on&&ok,r=on&&!ok;
+ $('#thV').textContent=th.toFixed(2);
+ const b=$('#onb');b.textContent=on?'Turn OFF':'Turn ON';b.setAttribute('aria-pressed',on);
+ const v=$('#vm');v.textContent=on?VC.toFixed(2)+' V':'OFF';v.className=on?'on':'';
+ drawMeter(on?VC.toFixed(2)+' V':'OFF',on);
+ green.m.emissiveIntensity=g?1.6:0;green.m.color.set(g?0x4ade80:green.off);green.h.material.opacity=g?.4:0;
+ red.m.emissiveIntensity=r?1.6:0;red.m.color.set(r?0xff5544:red.off);red.h.material.opacity=r?.4:0;
+ lever.rotation.z=on?-.55:.55;knob.rotation.y=-(th*4.2-2.1);
+ $('#msg').textContent=!on?'Circuit is OFF. Turn the switch on to power the monitor.':ok?'Cell voltage '+VC.toFixed(2)+' V is at or above the '+th.toFixed(2)+' V threshold, so the green LED is on.':'Cell voltage '+VC.toFixed(2)+' V is below the '+th.toFixed(2)+' V threshold, so the red LED is on.'}
+$('#onb').onclick=()=>{on=!on;sync()};$('#th').addEventListener('input',sync);
+
+/* camera */
+const st={th:.35,ph:1.0,r:27,t:V3(0,.8,.3)};let fit=1;
+function place(){const s=Math.sin(st.ph),r=st.r*fit;cam.position.set(st.t.x+r*s*Math.sin(st.th),st.t.y+r*Math.cos(st.ph),st.t.z+r*s*Math.cos(st.th));cam.lookAt(st.t)}
+const ptrs=new Map();let moved=0,pinch=0;
+stage.addEventListener('pointerdown',e=>{stage.setPointerCapture(e.pointerId);ptrs.set(e.pointerId,[e.clientX,e.clientY]);moved=0;pinch=0});
+stage.addEventListener('pointermove',e=>{const p=ptrs.get(e.pointerId);if(!p)return;const dx=e.clientX-p[0],dy=e.clientY-p[1];p[0]=e.clientX;p[1]=e.clientY;moved+=Math.abs(dx)+Math.abs(dy);
+ if(ptrs.size===1){st.th-=dx*.006;st.ph=Math.min(1.5,Math.max(.25,st.ph-dy*.006))}
+ else if(ptrs.size===2){const [a,b]=[...ptrs.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(pinch)st.r=Math.min(40,Math.max(6,st.r*pinch/d));pinch=d}});
+const up=e=>{ptrs.delete(e.pointerId);pinch=0};
+stage.addEventListener('pointercancel',up);
+stage.addEventListener('pointerup',e=>{const tap=moved<6&&ptrs.size===1;up(e);if(tap)hit(e)});
+stage.addEventListener('wheel',e=>{e.preventDefault();st.r=Math.min(40,Math.max(6,st.r*Math.exp(e.deltaY*.001)))},{passive:false});
+const ray=new THREE.Raycaster();
+function hit(e){const r=stage.getBoundingClientRect();ray.setFromCamera(new THREE.Vector2((e.clientX-r.left)/r.width*2-1,-((e.clientY-r.top)/r.height)*2+1),cam);
+ if(ray.intersectObjects([swBase,swLev],false).length){on=!on;sync()}}
+function resize(){const w=stage.clientWidth,h=stage.clientHeight;renderer.setSize(w,h,false);cam.aspect=w/h;fit=Math.min(2.2,Math.max(1,1.5/cam.aspect));cam.updateProjectionMatrix()}
+new ResizeObserver(resize).observe(stage);resize();
+
+/* loop */
+const clock=new THREE.Clock(),tmp=V3(0,0,0);
+function frame(){
+ const dt=Math.min(clock.getDelta(),.05),t=clock.elapsedTime;place();
+ elec.forEach(e=>{e.m.visible=on;if(!on)return;e.p=(e.p+dt*.28)%1;
+  if(e.p<.5)cZn.getPoint(e.p*2,tmp);else cCu.getPoint(2-2*e.p,tmp);e.m.position.copy(tmp)});
+ ions.forEach(o=>{o.m.visible=on;if(!on)return;o.l+=dt*.45;
+  if(o.l>1){o.l=0;o.y=.5+Math.random()*1.9;o.z=-.5+(Math.random()-.5)*.8}
+  o.m.position.set(1+o.l*.8,o.y+Math.sin(t*2+o.y*5)*.06+o.l*.2,o.z);o.m.scale.setScalar(Math.sin(Math.PI*o.l)+.01)});
+ const w=stage.clientWidth,h=stage.clientHeight;
+ tags.forEach(g=>{tmp.copy(g.p).project(cam);if(tmp.z>1){g.d.style.display='none';return}g.d.style.display='';
+  g.d.style.transform='translate('+((tmp.x*.5+.5)*w)+'px,'+((-tmp.y*.5+.5)*h)+'px) translate(-50%,-100%)'});
+ renderer.render(scene,cam);requestAnimationFrame(frame)}
+sync();frame();
+</script>
+</body>
+</html>
